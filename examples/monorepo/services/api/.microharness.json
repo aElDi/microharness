@@ -1,0 +1,21 @@
+{
+  "name": "api-service",
+  "instructions": "./AGENTS.md",
+  "checks": {
+    "fast": {
+      "format": null,
+      "lint": {
+        "cmd": "ruff check {{file}}",
+        "match": ["**/*.py"]
+      }
+    },
+    "full": {
+      "lint": {
+        "cmd": "ruff check .",
+        "match": ["**/*.py"]
+      },
+      "test": "pytest -q"
+    }
+  },
+  "denyPaths": ["migrations/applied/**"]
+}

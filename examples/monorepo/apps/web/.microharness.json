@@ -1,0 +1,16 @@
+{
+  "name": "web-app",
+  "instructions": "./AGENTS.md",
+  "checks": {
+    "fast": {
+      "lint": {
+        "cmd": "eslint {{file}}",
+        "match": ["**/*.{ts,tsx,js,jsx}"]
+      }
+    },
+    "full": {
+      "typecheck": "npm run typecheck",
+      "test": "npm test"
+    }
+  }
+}

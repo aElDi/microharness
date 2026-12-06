@@ -1,0 +1,13 @@
+{
+  "name": "shared-types",
+  "instructions": "./AGENTS.md",
+  "affects": ["../../services/api", "../../apps/web"],
+  "checks": {
+    "fast": {
+      "typecheck": "tsc --noEmit"
+    },
+    "full": {
+      "typecheck": "tsc --noEmit"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "monorepo-root",
+  "instructions": "./AGENTS.md",
+  "checks": {
+    "fast": {
+      "format": {
+        "cmd": "prettier --check {{file}}",
+        "match": ["**/*.{ts,tsx,js,jsx,json,md}"]
+      }
+    },
+    "full": {
+      "secrets": "gitleaks detect --no-git"
+    }
+  },
+  "denyPaths": [".env*", "infra/prod/**"]
+}
