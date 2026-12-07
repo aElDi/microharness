@@ -72,8 +72,8 @@ export function extractTargetPaths(toolInput: Record<string, unknown> | undefine
     }
   }
 
-  // Parse Codex / OpenCode `apply_patch` payloads
-  for (const patchKey of ["patch", "input", "patchText", "diff"]) {
+  // Parse Codex / OpenCode `apply_patch` payloads (Codex v0.172+ sends patch text in `tool_input.command`)
+  for (const patchKey of ["command", "patch", "input", "patchText", "diff"]) {
     const rawPatch = toolInput[patchKey];
     if (typeof rawPatch !== "string" || !rawPatch.includes("***")) {
       continue;
@@ -94,6 +94,41 @@ export function extractTargetPaths(toolInput: Record<string, unknown> | undefine
 export function isWriteTool(toolName: string): boolean {
   const normalized = toolName.trim().toLowerCase();
   return WRITE_TOOL_NAMES.has(normalized);
+}
+
+function formatDenyResult(
+  agent: SupportedAgent,
+  stage: HookStage,
+  reason: string,
+): AgentHookResult {
+  // OpenCode's native JS plugin invokes `microharness hook opencode ...` via `spawnSync`
+  // and checks `res.status === 2` + `res.stderr` directly.
+  if (agent === "opencode") {
+    return { exitCode: 2, stderr: reason };
+  }
+
+  // Codex CLI and Grok CLI parse structured JSON on stdout when exiting with code 0.
+  // Using exit code 0 + JSON avoids Windows PowerShell mangling exit code 2 into exit code 1.
+  if (stage === "pre-tool") {
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason: reason,
+        },
+      }),
+    };
+  }
+
+  return {
+    exitCode: 0,
+    stdout: JSON.stringify({
+      decision: "block",
+      reason,
+    }),
+  };
 }
 
 /**
@@ -162,10 +197,11 @@ export function handleAgentHook(
         });
       }
       if (!guard.allowed) {
-        return {
-          exitCode: 2,
-          stderr: `[MicroHarness] ${formatGuardReport(guard)}`,
-        };
+        return formatDenyResult(
+          options.agent,
+          "pre-tool",
+          `[MicroHarness] ${formatGuardReport(guard)}`,
+        );
       }
     }
 
@@ -250,10 +286,11 @@ export function handleAgentHook(
           },
         });
       }
-      return {
-        exitCode: 2,
-        stderr: `[MicroHarness post-diff guard] ${formatGuardReport(diffGuard)}`,
-      };
+      return formatDenyResult(
+        options.agent,
+        "post-tool",
+        `[MicroHarness post-diff guard] ${formatGuardReport(diffGuard)}`,
+      );
     }
 
     // 2. Run fast checks for edited files if a write tool was used.
@@ -277,10 +314,11 @@ export function handleAgentHook(
         });
 
         if (!run.passed) {
-          return {
-            exitCode: 2,
-            stderr: `[MicroHarness fast check failed]\n${formatCheckReport(run)}`,
-          };
+          return formatDenyResult(
+            options.agent,
+            "post-tool",
+            `[MicroHarness fast check failed]\n${formatCheckReport(run)}`,
+          );
         }
       }
     }
@@ -310,10 +348,11 @@ export function handleAgentHook(
         },
       });
     }
-    return {
-      exitCode: 2,
-      stderr: `[MicroHarness stop guard] ${formatGuardReport(diffGuard)}`,
-    };
+    return formatDenyResult(
+      options.agent,
+      "stop",
+      `[MicroHarness stop guard] ${formatGuardReport(diffGuard)}`,
+    );
   }
 
   let run;
@@ -330,10 +369,11 @@ export function handleAgentHook(
   }
 
   if (!run.passed) {
-    return {
-      exitCode: 2,
-      stderr: `[MicroHarness full checks failed]\n${formatCheckReport(run)}`,
-    };
+    return formatDenyResult(
+      options.agent,
+      "stop",
+      `[MicroHarness full checks failed]\n${formatCheckReport(run)}`,
+    );
   }
 
   return { exitCode: 0 };

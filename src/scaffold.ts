@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_IGNORED_DIRS } from "./discover.ts";
+import { isPathIgnored, loadIgnoreFile, normalizeIgnorePattern } from "./ignore.ts";
 import { toPosixRelPath } from "./paths.ts";
 import {
   MANIFEST_FILENAME,
@@ -27,6 +28,7 @@ export interface ScaffoldOptions {
   dryRun?: boolean;
   force?: boolean;
   ignoredDirs?: ReadonlySet<string>;
+  ignorePatterns?: readonly string[];
 }
 
 export interface ScaffoldResult {
@@ -49,9 +51,22 @@ export function scaffoldEnvironments(
   const ignoredDirs = options.ignoredDirs ?? DEFAULT_IGNORED_DIRS;
 
   const packageManager = detectNodePackageManager(absRoot);
+  const rootIgnorePatterns = [
+    ...loadIgnoreFile(absRoot),
+    ...(options.ignorePatterns ?? []).flatMap((p) => normalizeIgnorePattern("", p)),
+  ];
   const candidates: ScaffoldCandidate[] = [];
 
-  walkAndDetect(absRoot, absRoot, ignoredDirs, packageManager, dryRun, force, candidates);
+  walkAndDetect(
+    absRoot,
+    absRoot,
+    ignoredDirs,
+    rootIgnorePatterns,
+    packageManager,
+    dryRun,
+    force,
+    candidates,
+  );
 
   candidates.sort((a, b) => {
     const depthA = a.dir === "" ? 0 : a.dir.split("/").length;
@@ -71,6 +86,7 @@ function walkAndDetect(
   absRoot: string,
   currentDir: string,
   ignoredDirs: ReadonlySet<string>,
+  activeIgnorePatterns: readonly string[],
   rootPm: string,
   dryRun: boolean,
   force: boolean,
@@ -81,6 +97,25 @@ function walkAndDetect(
 
   const fileNames = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
   const dirRel = toPosixRelPath(path.relative(absRoot, currentDir));
+
+  let nextIgnorePatterns = activeIgnorePatterns;
+  if (fileNames.has(MANIFEST_FILENAME)) {
+    try {
+      const existing = JSON.parse(
+        fs.readFileSync(path.join(currentDir, MANIFEST_FILENAME), "utf8").replace(/^\uFEFF/, ""),
+      ) as Record<string, unknown>;
+      if (Array.isArray(existing.ignore)) {
+        const localIgnores = existing.ignore
+          .filter((i): i is string => typeof i === "string" && i.trim() !== "")
+          .flatMap((p) => normalizeIgnorePattern(dirRel, p));
+        if (localIgnores.length > 0) {
+          nextIgnorePatterns = [...activeIgnorePatterns, ...localIgnores];
+        }
+      }
+    } catch {
+      // Ignore malformed existing manifest while scaffolding
+    }
+  }
 
   const candidate = detectDirectoryManifest(currentDir, dirRel, fileNames, rootPm);
   if (candidate) {
@@ -113,10 +148,14 @@ function walkAndDetect(
     if (ignoredDirs.has(entry.name)) continue;
     // Avoid recursing into hidden tool dirs (.claude, .codex, .opencode, .grok, etc.)
     if (entry.name.startsWith(".")) continue;
+    const childPath = path.join(currentDir, entry.name);
+    const childRel = toPosixRelPath(path.relative(absRoot, childPath));
+    if (isPathIgnored(childRel, nextIgnorePatterns)) continue;
     walkAndDetect(
       absRoot,
-      path.join(currentDir, entry.name),
+      childPath,
       ignoredDirs,
+      nextIgnorePatterns,
       rootPm,
       dryRun,
       force,

@@ -241,6 +241,10 @@ describe("OpenCode, Codex, and Grok adapters", () => {
       "*** End Patch",
     ].join("\n");
 
+    assert.deepEqual(extractTargetPaths({ command: patchBody }), [
+      "services/api/src/user.py",
+      "services/api/migrations/applied/001.sql",
+    ]);
     assert.deepEqual(extractTargetPaths({ input: patchBody }), [
       "services/api/src/user.py",
       "services/api/migrations/applied/001.sql",
@@ -251,12 +255,17 @@ describe("OpenCode, Codex, and Grok adapters", () => {
       {
         session_id: "codex-test",
         tool_name: "apply_patch",
-        tool_input: { input: patchBody },
+        tool_input: { command: patchBody },
       },
       { agent: "codex", repoRoot: repo },
     );
-    assert.equal(res.exitCode, 2);
-    assert.match(res.stderr ?? "", /001\.sql/);
+    assert.equal(res.exitCode, 0);
+    assert.ok(res.stdout);
+    const denyOut = JSON.parse(res.stdout) as {
+      hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string };
+    };
+    assert.equal(denyOut.hookSpecificOutput.permissionDecision, "deny");
+    assert.match(denyOut.hookSpecificOutput.permissionDecisionReason, /001\.sql/);
   });
 
   it("Grok: creates .grok/hooks/microharness.json, deduplicates AGENTS.md per session, and fails fast checks", () => {
@@ -320,7 +329,7 @@ describe("OpenCode, Codex, and Grok adapters", () => {
     assert.equal(read2.exitCode, 0);
     assert.equal(read2.stdout, undefined);
 
-    // Post-tool runs fast check on edited file and signals failure with exit code 2
+    // Post-tool runs fast check on edited file and returns structured block JSON
     const postEdit = handleAgentHook(
       "post-tool",
       {
@@ -330,7 +339,10 @@ describe("OpenCode, Codex, and Grok adapters", () => {
       },
       { agent: "grok", repoRoot: repo, traceFile },
     );
-    assert.equal(postEdit.exitCode, 2);
-    assert.match(postEdit.stderr ?? "", /fast check failed/);
+    assert.equal(postEdit.exitCode, 0);
+    assert.ok(postEdit.stdout);
+    const postOut = JSON.parse(postEdit.stdout) as { decision: string; reason: string };
+    assert.equal(postOut.decision, "block");
+    assert.match(postOut.reason, /fast check failed/);
   });
 });

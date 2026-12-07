@@ -12,8 +12,13 @@ export function formatDiscoveryReport(discovery: DiscoveryResult): string {
       const dirLabel = env.dir === "" ? "." : env.dir;
       const fastCount = Object.values(env.checks.fast).filter((v) => v !== null).length;
       const fullCount = Object.values(env.checks.full).filter((v) => v !== null).length;
+      const affectsCount = new Set([
+        ...env.affects,
+        ...env.inferredAffects.map((a) => a.targetDir),
+      ]).size;
+      const affectsPart = affectsCount > 0 ? `, affects: ${affectsCount}` : "";
       lines.push(
-        `  - ${env.name} (${dirLabel})  [manifest: ${env.manifestRelPath}, fast: ${fastCount}, full: ${fullCount}, deny: ${env.denyPaths.length}]`,
+        `  - ${env.name} (${dirLabel})  [manifest: ${env.manifestRelPath}, fast: ${fastCount}, full: ${fullCount}, deny: ${env.denyPaths.length}${affectsPart}]`,
       );
     }
   }
@@ -84,11 +89,16 @@ export function formatExplainReport(ctx: ResolvedPathContext): string {
 
   lines.push("");
   lines.push("Affects (transitive):");
-  if (ctx.affects.length === 0) {
+  if (ctx.affectDetails.length === 0) {
     lines.push("  (none)");
   } else {
-    for (const dir of ctx.affects) {
-      lines.push(`  - ${dir || "."}`);
+    for (const affect of ctx.affectDetails) {
+      const dirLabel = affect.dir || ".";
+      const tag =
+        affect.source === "inferred"
+          ? `[inferred via ${affect.via ?? "workspace"}]`
+          : "[declared]";
+      lines.push(`  - ${dirLabel} (${affect.envName}) ${tag}`);
     }
   }
 

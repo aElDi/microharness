@@ -1,4 +1,5 @@
 {
+  "$schema": "./microharness.schema.json",
   "name": "microharness",
   "checks": {
     "fast": {

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 64" fill="none" role="img" aria-label="MicroHarness">
+  <defs>
+    <linearGradient id="mh-d-bg" x1="200" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0B1638" />
+    </linearGradient>
+    <linearGradient id="mh-d-r2" x1="0" y1="58" x2="164" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(0, 6) scale(0.26)">
+    <rect width="200" height="200" fill="url(#mh-d-bg)" />
+    <path d="M42 0H116C138 66 164 98 200 118V176C122 146 68 92 42 0Z" fill="#FFFFFF" />
+    <path d="M0 58C46 118 96 162 164 200H92C44 168 18 134 0 96V58Z" fill="url(#mh-d-r2)" />
+  </g>
+  <text
+    x="70"
+    y="44"
+    fill="#F5F5F7"
+    font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Inter', Arial, sans-serif"
+    font-size="34"
+    font-weight="600"
+    letter-spacing="-1.1"
+  >MicroHarness</text>
+</svg>

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isPathIgnored, loadIgnoreFile, normalizeIgnorePattern } from "./ignore.ts";
 import {
   anchorGlobToManifestDir,
   anchorToManifestDir,
@@ -15,6 +16,7 @@ import {
   type DiscoveryResult,
   type ProfileChecks,
 } from "./types.ts";
+import { inferWorkspaceAffects } from "./workspace-graph.ts";
 
 export const DEFAULT_IGNORED_DIRS = new Set([
   ".git",
@@ -38,11 +40,14 @@ export const DEFAULT_IGNORED_DIRS = new Set([
 
 export interface DiscoverOptions {
   ignoredDirs?: ReadonlySet<string>;
+  /** Additional repo-relative glob patterns to ignore during discovery. */
+  ignorePatterns?: readonly string[];
 }
 
 /**
- * Scan `repoRoot` for all `.microharness.json` manifests, validate them,
- * and normalize all paths relative to their declaring manifest directory.
+ * Scan `repoRoot` for all `.microharness.json` manifests (honoring `.microharnessignore`
+ * and manifest `ignore` rules), validate them, normalize all paths, and infer reverse
+ * workspace dependencies (`inferredAffects`).
  */
 export function discoverEnvironments(
   repoRoot: string,
@@ -50,9 +55,15 @@ export function discoverEnvironments(
 ): DiscoveryResult {
   const absRoot = path.resolve(repoRoot);
   const ignoredDirs = options.ignoredDirs ?? DEFAULT_IGNORED_DIRS;
+  const rootIgnorePatterns = [
+    ...loadIgnoreFile(absRoot),
+    ...(options.ignorePatterns ?? []).flatMap((p) => normalizeIgnorePattern("", p)),
+  ];
+
+  const allObservedIgnores = new Set<string>(rootIgnorePatterns);
   const manifestPaths: string[] = [];
 
-  walkDir(absRoot, ignoredDirs, manifestPaths);
+  walkDir(absRoot, absRoot, ignoredDirs, rootIgnorePatterns, allObservedIgnores, manifestPaths);
 
   const environments: DiscoveredEnvironment[] = [];
   const errors: DiscoveryError[] = [];
@@ -139,6 +150,8 @@ export function discoverEnvironments(
       sourceEnv: envName,
     }));
 
+    const ignore = (manifest.ignore ?? []).flatMap((p) => normalizeIgnorePattern(manifestDir, p));
+
     environments.push({
       name: envName,
       dir: manifestDir,
@@ -147,6 +160,9 @@ export function discoverEnvironments(
       cwd,
       instructions,
       affects,
+      inferredAffects: [],
+      autoAffects: manifest.autoAffects ?? true,
+      ignore,
       checks: {
         fast: normalizeProfileChecks(manifestDir, manifest.checks?.fast),
         full: normalizeProfileChecks(manifestDir, manifest.checks?.full),
@@ -158,10 +174,17 @@ export function discoverEnvironments(
   environments.sort(compareEnvOrder);
   errors.sort((a, b) => a.manifestRelPath.localeCompare(b.manifestRelPath));
 
+  // Automatically infer reverse workspace dependencies between discovered environments
+  const inferredMap = inferWorkspaceAffects(absRoot, environments);
+  for (const env of environments) {
+    env.inferredAffects = inferredMap.get(env.dir) ?? [];
+  }
+
   return {
     repoRoot: absRoot,
     environments,
     errors,
+    ignoredPatterns: Array.from(allObservedIgnores).sort(),
   };
 }
 
@@ -192,19 +215,66 @@ function normalizeProfileChecks(
   return normalized;
 }
 
-function walkDir(dirPath: string, ignoredDirs: ReadonlySet<string>, results: string[]): void {
+function peekManifestIgnorePatterns(manifestPath: string, manifestDir: string): string[] {
+  try {
+    const raw = JSON.parse(
+      fs.readFileSync(manifestPath, "utf8").replace(/^\uFEFF/, ""),
+    ) as Record<string, unknown>;
+    if (!Array.isArray(raw.ignore)) {
+      return [];
+    }
+    const out: string[] = [];
+    for (const item of raw.ignore) {
+      if (typeof item === "string" && item.trim() !== "") {
+        out.push(...normalizeIgnorePattern(manifestDir, item));
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function walkDir(
+  absRoot: string,
+  dirPath: string,
+  ignoredDirs: ReadonlySet<string>,
+  activeIgnorePatterns: readonly string[],
+  allObservedIgnores: Set<string>,
+  results: string[],
+): void {
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   entries.sort((a, b) => a.name.localeCompare(b.name));
 
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (ignoredDirs.has(entry.name)) {
-        continue;
+  let nextIgnorePatterns = activeIgnorePatterns;
+  const manifestEntry = entries.find((e) => e.isFile() && e.name === MANIFEST_FILENAME);
+  if (manifestEntry) {
+    const manifestPath = path.join(dirPath, manifestEntry.name);
+    const manifestRel = toPosixRelPath(path.relative(absRoot, manifestPath));
+    if (!isPathIgnored(manifestRel, activeIgnorePatterns)) {
+      results.push(manifestPath);
+      const manifestDir = toPosixRelPath(path.relative(absRoot, dirPath));
+      const localIgnores = peekManifestIgnorePatterns(manifestPath, manifestDir);
+      if (localIgnores.length > 0) {
+        for (const pat of localIgnores) allObservedIgnores.add(pat);
+        nextIgnorePatterns = [...activeIgnorePatterns, ...localIgnores];
       }
-      walkDir(path.join(dirPath, entry.name), ignoredDirs, results);
-    } else if (entry.isFile() && entry.name === MANIFEST_FILENAME) {
-      results.push(path.join(dirPath, entry.name));
     }
+  }
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    if (ignoredDirs.has(entry.name)) {
+      continue;
+    }
+    const childPath = path.join(dirPath, entry.name);
+    const childRel = toPosixRelPath(path.relative(absRoot, childPath));
+    if (isPathIgnored(childRel, nextIgnorePatterns)) {
+      continue;
+    }
+    walkDir(absRoot, childPath, ignoredDirs, nextIgnorePatterns, allObservedIgnores, results);
   }
 }
 

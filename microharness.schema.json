@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://microharness.dev/microharness.schema.json",
+  "title": "MicroHarness Manifest",
+  "description": "Path-scoped environment contract for AI coding agents.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable environment name (defaults to directory path or 'root')."
+    },
+    "instructions": {
+      "description": "Path(s) to prose instruction files (e.g. ./AGENTS.md), relative to this manifest.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      ]
+    },
+    "cwd": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Working directory for checks, relative to this manifest (defaults to '.')."
+    },
+    "affects": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Manual list of downstream environment directories affected when files here change."
+    },
+    "autoAffects": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatically infer reverse workspace dependencies from package.json, Cargo.toml, go.mod, and pyproject.toml."
+    },
+    "ignore": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Subtrees to ignore during discovery and scaffolding, relative to this manifest."
+    },
+    "denyPaths": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Protected path globs anchored to this manifest directory (strictly monotonic)."
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fast": { "$ref": "#/$defs/profileChecks" },
+        "full": { "$ref": "#/$defs/profileChecks" }
+      }
+    }
+  },
+  "$defs": {
+    "profileChecks": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          { "type": "null" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cmd"],
+            "properties": {
+              "cmd": { "type": "string", "minLength": 1 },
+              "match": {
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

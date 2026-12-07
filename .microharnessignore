@@ -1,0 +1,2 @@
+# Example monorepo is a standalone demo fixture, not part of this package's own environments.
+examples/**

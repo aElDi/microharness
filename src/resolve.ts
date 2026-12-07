@@ -6,6 +6,7 @@ import type {
   DenyRule,
   DiscoveredEnvironment,
   DiscoveryResult,
+  ResolvedAffect,
   ResolvedCheck,
   ResolvedInstruction,
   ResolvedPathContext,
@@ -38,7 +39,8 @@ export function resolvePathContext(
   }
 
   const matchedDenyRules = denyPaths.filter((rule) => matchGlob(targetRelPath, rule.pattern));
-  const affects = resolveTransitiveAffects(discovery.environments, chain);
+  const affectDetails = resolveTransitiveAffects(discovery.environments, chain);
+  const affects = affectDetails.map((a) => a.dir);
 
   return {
     repoRoot: discovery.repoRoot,
@@ -55,6 +57,7 @@ export function resolvePathContext(
     matchedDenyRules,
     denied: matchedDenyRules.length > 0,
     affects,
+    affectDetails,
   };
 }
 
@@ -114,12 +117,13 @@ function mergeChecks(
 }
 
 /**
- * Resolve affected environment directories transitively with cycle protection.
+ * Resolve affected environment directories transitively (declared + workspace-inferred)
+ * with BFS cycle protection.
  */
 function resolveTransitiveAffects(
   allEnvironments: DiscoveredEnvironment[],
   chain: DiscoveredEnvironment[],
-): string[] {
+): ResolvedAffect[] {
   const envByDir = new Map<string, DiscoveredEnvironment>();
   for (const env of allEnvironments) {
     envByDir.set(env.dir, env);
@@ -127,16 +131,39 @@ function resolveTransitiveAffects(
 
   const visited = new Set<string>(chain.map((env) => env.dir));
   const queue: string[] = [];
-  const result: string[] = [];
+  const result: ResolvedAffect[] = [];
 
-  for (const env of chain) {
+  const enqueueEnvEdges = (env: DiscoveredEnvironment): void => {
     for (const targetDir of env.affects) {
       if (!visited.has(targetDir)) {
         visited.add(targetDir);
-        result.push(targetDir);
+        const targetEnv = envByDir.get(targetDir);
+        result.push({
+          dir: targetDir,
+          envName: targetEnv?.name ?? (targetDir || "root"),
+          source: "declared",
+        });
         queue.push(targetDir);
       }
     }
+    for (const inferred of env.inferredAffects) {
+      if (!visited.has(inferred.targetDir)) {
+        visited.add(inferred.targetDir);
+        const targetEnv = envByDir.get(inferred.targetDir);
+        result.push({
+          dir: inferred.targetDir,
+          envName: targetEnv?.name ?? (inferred.targetDir || "root"),
+          source: "inferred",
+          via: inferred.via,
+          reason: inferred.reason,
+        });
+        queue.push(inferred.targetDir);
+      }
+    }
+  };
+
+  for (const env of chain) {
+    enqueueEnvEdges(env);
   }
 
   while (queue.length > 0) {
@@ -145,13 +172,7 @@ function resolveTransitiveAffects(
     if (!affectedEnv) {
       continue;
     }
-    for (const nextDir of affectedEnv.affects) {
-      if (!visited.has(nextDir)) {
-        visited.add(nextDir);
-        result.push(nextDir);
-        queue.push(nextDir);
-      }
-    }
+    enqueueEnvEdges(affectedEnv);
   }
 
   return result;

@@ -7,10 +7,13 @@ import type {
 } from "./types.ts";
 
 const ALLOWED_TOP_LEVEL_KEYS = new Set([
+  "$schema",
   "name",
   "instructions",
   "cwd",
   "affects",
+  "autoAffects",
+  "ignore",
   "checks",
   "denyPaths",
 ]);
@@ -38,6 +41,14 @@ export function validateManifest(raw: unknown): ValidationResult {
   }
 
   const manifest: MicroHarnessManifest = {};
+
+  if (raw.$schema !== undefined) {
+    if (typeof raw.$schema !== "string" || raw.$schema.trim() === "") {
+      errors.push(`"$schema" must be a non-empty string`);
+    } else {
+      manifest.$schema = raw.$schema.trim();
+    }
+  }
 
   if (raw.name !== undefined) {
     if (typeof raw.name !== "string" || raw.name.trim() === "") {
@@ -81,6 +92,25 @@ export function validateManifest(raw: unknown): ValidationResult {
       errors.push(`"affects" must be an array of non-empty path strings`);
     } else {
       manifest.affects = raw.affects;
+    }
+  }
+
+  if (raw.autoAffects !== undefined) {
+    if (typeof raw.autoAffects !== "boolean") {
+      errors.push(`"autoAffects" must be a boolean`);
+    } else {
+      manifest.autoAffects = raw.autoAffects;
+    }
+  }
+
+  if (raw.ignore !== undefined) {
+    if (
+      !Array.isArray(raw.ignore) ||
+      !raw.ignore.every((item) => typeof item === "string" && item.trim() !== "")
+    ) {
+      errors.push(`"ignore" must be an array of non-empty glob strings`);
+    } else {
+      manifest.ignore = raw.ignore;
     }
   }
 

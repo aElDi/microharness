@@ -1,4 +1,5 @@
 export const MANIFEST_FILENAME = ".microharness.json";
+export const IGNORE_FILENAME = ".microharnessignore";
 
 export type CheckProfile = "fast" | "full";
 
@@ -30,6 +31,8 @@ export interface ManifestChecks {
  * Raw JSON structure stored in `.microharness.json`.
  */
 export interface MicroHarnessManifest {
+  /** Optional JSON Schema URI for editor autocomplete/validation. */
+  $schema?: string;
   /** Human-readable environment identifier (defaults to relative dir or "root"). */
   name?: string;
   /** Path(s) to prose instruction files (e.g. "./AGENTS.md"), relative to manifest dir. */
@@ -38,6 +41,10 @@ export interface MicroHarnessManifest {
   cwd?: string;
   /** Paths to other environments affected when files in this environment change. */
   affects?: string[];
+  /** Whether to automatically infer reverse workspace dependencies (default: true). */
+  autoAffects?: boolean;
+  /** Glob patterns of subtrees to skip during discovery/scaffolding, relative to manifest dir. */
+  ignore?: string[];
   /** Profile-scoped named check commands. */
   checks?: ManifestChecks;
   /** Glob patterns of protected paths, relative to manifest dir (strictly monotonic). */
@@ -56,6 +63,18 @@ export interface DiscoveredCheck {
 export type DiscoveredProfileChecks = Record<string, DiscoveredCheck | null>;
 
 /**
+ * An automatically inferred reverse dependency edge (`this env -> targetDir`).
+ */
+export interface InferredAffect {
+  /** Repo-relative POSIX directory of the downstream consumer environment. */
+  targetDir: string;
+  /** Manifest file that declared the dependency (e.g. "package.json", "Cargo.toml"). */
+  via: string;
+  /** Human-readable reason (e.g. "@acme/web depends on @acme/shared"). */
+  reason: string;
+}
+
+/**
  * A parsed, validated, and path-normalized environment discovered in a repository.
  */
 export interface DiscoveredEnvironment {
@@ -71,8 +90,14 @@ export interface DiscoveredEnvironment {
   cwd: string;
   /** Repo-relative POSIX paths to instruction files. */
   instructions: string[];
-  /** Repo-relative POSIX directories affected by changes in this environment. */
+  /** Manually declared repo-relative POSIX directories affected by changes in this environment. */
   affects: string[];
+  /** Automatically inferred affected environments from workspace package manifests. */
+  inferredAffects: InferredAffect[];
+  /** Whether automatic reverse-dependency inference is enabled for this environment. */
+  autoAffects: boolean;
+  /** Repo-relative ignore glob patterns declared in this manifest. */
+  ignore: string[];
   /** Path-normalized check definitions declared by this manifest. */
   checks: {
     fast: DiscoveredProfileChecks;
@@ -114,6 +139,19 @@ export interface ResolvedInstruction {
   sourceManifest: string;
 }
 
+export interface ResolvedAffect {
+  /** Repo-relative POSIX directory of the affected environment. */
+  dir: string;
+  /** Environment name if discovered, otherwise directory label. */
+  envName: string;
+  /** Whether this edge was declared in `.microharness.json` or inferred from workspace manifests. */
+  source: "declared" | "inferred";
+  /** Source manifest kind for inferred edges (e.g. "package.json"). */
+  via?: string;
+  /** Human-readable explanation for inferred edges. */
+  reason?: string;
+}
+
 export interface DiscoveryError {
   manifestPath: string;
   manifestRelPath: string;
@@ -124,6 +162,8 @@ export interface DiscoveryResult {
   repoRoot: string;
   environments: DiscoveredEnvironment[];
   errors: DiscoveryError[];
+  /** Active repo-relative ignore patterns loaded from `.microharnessignore` and manifests. */
+  ignoredPatterns: string[];
 }
 
 /**
@@ -154,6 +194,8 @@ export interface ResolvedPathContext {
   denied: boolean;
   /** Deduplicated affected environment directories (transitively resolved with cycle protection). */
   affects: string[];
+  /** Detailed provenance of each affected environment (declared vs inferred). */
+  affectDetails: ResolvedAffect[];
 }
 
 export interface TraceEvent {
