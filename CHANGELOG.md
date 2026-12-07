@@ -5,6 +5,15 @@ All notable changes to **MicroHarness** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-07
+
+### Added
+- Adaptive light/dark architectural SVG hero banners (`assets/banner-light.svg`, `assets/banner-dark.svg`) and redesigned README layout for GitHub and npm.
+
+### Fixed
+- Canonicalize symlinked repository paths (`canonicalizePath`) so macOS `/var` -> `/private/var` temp directories resolve consistently across `discover`, `guard`, `git`, and session state.
+- Normalized `package.json` `bin` target (`dist/cli.js`) and published under `@a3ldi/microharness`.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

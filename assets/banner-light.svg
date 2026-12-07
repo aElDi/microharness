@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" fill="none" role="img" aria-label="MicroHarness — Path-scoped rules, checks, and write guards for AI coding agents">
+  <defs>
+    <linearGradient id="bg-light" x1="0" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F6F8FC" />
+    </linearGradient>
+
+    <linearGradient id="mark-bg" x1="200" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0B1638" />
+    </linearGradient>
+
+    <linearGradient id="mark-ribbon" x1="0" y1="58" x2="164" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+
+    <linearGradient id="ambient-ribbon-1" x1="880" y1="0" x2="1280" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.02" />
+    </linearGradient>
+
+    <linearGradient id="ambient-ribbon-2" x1="760" y1="140" x2="1220" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0.01" />
+    </linearGradient>
+
+    <pattern id="grid-light" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0F172A" stroke-opacity="0.045" stroke-width="1" />
+    </pattern>
+
+    <radialGradient id="grid-fade" cx="62%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <mask id="grid-mask">
+      <rect width="1280" height="420" fill="url(#grid-fade)" />
+    </mask>
+
+    <clipPath id="banner-clip">
+      <rect x="0.5" y="0.5" width="1279" height="419" rx="14" />
+    </clipPath>
+
+    <filter id="card-shadow" x="676" y="44" width="564" height="340" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0F172A" flood-opacity="0.06" />
+    </filter>
+  </defs>
+
+  <g clip-path="url(#banner-clip)">
+    <!-- Base & architectural grid -->
+    <rect width="1280" height="420" fill="url(#bg-light)" />
+    <rect width="1280" height="420" fill="url(#grid-light)" mask="url(#grid-mask)" />
+
+    <!-- Subtle sweeping geometry echoing the emblem -->
+    <path d="M880 -20H1065C1120 145 1190 225 1300 280V440C1105 365 955 225 880 -20Z" fill="url(#ambient-ribbon-1)" />
+    <path d="M770 155C885 305 1015 395 1185 440H1005C885 375 815 295 770 215V155Z" fill="url(#ambient-ribbon-2)" />
+
+    <!-- Left column: Mark + Wordmark -->
+    <g transform="translate(64, 68)">
+      <g transform="scale(0.28)">
+        <rect width="200" height="200" fill="url(#mark-bg)" />
+        <path d="M42 0H116C138 66 164 98 200 118V176C122 146 68 92 42 0Z" fill="#FFFFFF" />
+        <path d="M0 58C46 118 96 162 164 200H92C44 168 18 134 0 96V58Z" fill="url(#mark-ribbon)" />
+      </g>
+      <text
+        x="74"
+        y="40"
+        fill="#0A0F1E"
+        font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
+        font-size="38"
+        font-weight="650"
+        letter-spacing="-1.2"
+      >MicroHarness</text>
+    </g>
+
+    <!-- Headline -->
+    <text
+      x="64"
+      y="188"
+      fill="#0F172A"
+      font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
+      font-size="30"
+      font-weight="550"
+      letter-spacing="-0.6"
+    >Path-scoped rules, checks, and write</text>
+    <text
+      x="64"
+      y="228"
+      fill="#0F172A"
+      font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
+      font-size="30"
+      font-weight="550"
+      letter-spacing="-0.6"
+    >guards for AI coding agents.</text>
+
+    <!-- Subcopy -->
+    <text
+      x="64"
+      y="272"
+      fill="#475569"
+      font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
+      font-size="16"
+      font-weight="400"
+    >Deterministic boundaries next to AGENTS.md — zero runtime dependencies.</text>
+
+    <!-- Minimal metadata bar -->
+    <line x1="64" y1="316" x2="600" y2="316" stroke="#CBD5E1" stroke-width="1" />
+    <text
+      x="64"
+      y="348"
+      fill="#334155"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="13.5"
+      font-weight="500"
+      letter-spacing="0.1"
+    >OpenCode v2<tspan fill="#94A3B8">&#160;&#160;·&#160;&#160;</tspan>Codex CLI<tspan fill="#94A3B8">&#160;&#160;·&#160;&#160;</tspan>Grok CLI<tspan fill="#94A3B8">&#160;&#160;·&#160;&#160;</tspan><tspan fill="#2563EB" font-weight="600">Node ≥ 20</tspan></text>
+
+    <!-- Right column: Architectural policy enforcement card -->
+    <g filter="url(#card-shadow)">
+      <rect x="696" y="54" width="520" height="312" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" />
+    </g>
+
+    <!-- Card header -->
+    <rect x="696" y="54" width="520" height="40" rx="10" fill="#F8FAFC" />
+    <rect x="696" y="84" width="520" height="10" fill="#F8FAFC" />
+    <line x1="696" y1="94" x2="1216" y2="94" stroke="#E2E8F0" stroke-width="1" />
+    <circle cx="718" cy="74" r="4.5" fill="#CBD5E1" />
+    <circle cx="734" cy="74" r="4.5" fill="#CBD5E1" />
+    <circle cx="750" cy="74" r="4.5" fill="#CBD5E1" />
+    <text
+      x="772"
+      y="78.5"
+      fill="#64748B"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="12.5"
+      font-weight="500"
+    >monorepo / .microharness.json</text>
+
+    <!-- Row 1: Blocked write -->
+    <rect x="716" y="114" width="480" height="68" rx="7" fill="#FEF2F2" stroke="#FECACA" stroke-width="1" />
+    <rect x="730" y="128" width="62" height="22" rx="4" fill="#DC2626" />
+    <text
+      x="761"
+      y="143"
+      text-anchor="middle"
+      fill="#FFFFFF"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11"
+      font-weight="700"
+      letter-spacing="0.6"
+    >BLOCK</text>
+    <text
+      x="804"
+      y="143"
+      fill="#7F1D1D"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="12.5"
+      font-weight="600"
+    >services/api/migrations/applied/001.sql</text>
+    <text
+      x="730"
+      y="168"
+      fill="#991B1B"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11.5"
+    >denyPaths · stopped in PreToolUse before disk write</text>
+
+    <!-- Row 2: Allowed + scoped check -->
+    <rect x="716" y="194" width="480" height="68" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <rect x="730" y="208" width="62" height="22" rx="4" fill="#15803D" />
+    <text
+      x="761"
+      y="223"
+      text-anchor="middle"
+      fill="#FFFFFF"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11"
+      font-weight="700"
+      letter-spacing="0.6"
+    >ALLOW</text>
+    <text
+      x="804"
+      y="223"
+      fill="#0F172A"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="12.5"
+      font-weight="600"
+    >services/api/src/auth.py</text>
+    <text
+      x="730"
+      y="248"
+      fill="#475569"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11.5"
+    >inject AGENTS.md (once)  →  ruff check src/auth.py</text>
+
+    <!-- Row 3: Reverse workspace graph -->
+    <rect x="716" y="274" width="480" height="68" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1" />
+    <rect x="730" y="288" width="62" height="22" rx="4" fill="#2563EB" />
+    <text
+      x="761"
+      y="303"
+      text-anchor="middle"
+      fill="#FFFFFF"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11"
+      font-weight="700"
+      letter-spacing="0.6"
+    >GRAPH</text>
+    <text
+      x="804"
+      y="303"
+      fill="#1E3A8A"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="12.5"
+      font-weight="600"
+    >packages/core  →  apps/web</text>
+    <text
+      x="730"
+      y="328"
+      fill="#1D4ED8"
+      font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace"
+      font-size="11.5"
+    >auto-inferred affects · runs downstream full checks</text>
+  </g>
+
+  <!-- Crisp outer hairline frame -->
+  <rect x="0.5" y="0.5" width="1279" height="419" rx="14" stroke="#E2E8F0" stroke-width="1" />
+</svg>

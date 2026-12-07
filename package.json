@@ -1,6 +1,6 @@
 {
   "name": "@a3ldi/microharness",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lightweight, deterministic path-scoped environment management for AI coding agents",
   "license": "MIT",
   "publishConfig": {
