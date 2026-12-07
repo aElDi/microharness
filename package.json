@@ -1,8 +1,11 @@
 {
-  "name": "microharness",
+  "name": "@a3ldi/microharness",
   "version": "0.1.0",
   "description": "Lightweight, deterministic path-scoped environment management for AI coding agents",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "homepage": "https://github.com/aElDi/microharness#readme",
   "repository": {
     "type": "git",
@@ -24,7 +27,7 @@
   ],
   "type": "module",
   "bin": {
-    "microharness": "./dist/cli.js"
+    "microharness": "dist/cli.js"
   },
   "exports": {
     ".": {

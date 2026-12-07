@@ -1,8 +1,8 @@
 <p align="left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/logo-light.svg" />
-    <img alt="microharness" src="./assets/logo-light.svg" height="44" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aElDi/microharness/main/assets/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/aElDi/microharness/main/assets/logo-light.svg" />
+    <img alt="microharness" src="https://raw.githubusercontent.com/aElDi/microharness/main/assets/logo-light.svg" height="44" />
   </picture>
 </p>
 
@@ -15,7 +15,7 @@ Nested `AGENTS.md` files are advisory text. Models skip them, run checks from th
 Requires Node.js 20 or newer.
 
 ```bash
-npm install -g microharness
+npm install -g @a3ldi/microharness
 ```
 
 Generate draft manifests for an existing repo and wire up your agent:
