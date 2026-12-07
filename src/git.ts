@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { toPosixRelPath } from "./paths.ts";
+import { canonicalizePath, toPosixRelPath } from "./paths.ts";
 
 /**
  * Find the Git repository root starting from `startDir`, falling back to `startDir`
  * if not inside a Git repository.
  */
 export function findRepoRoot(startDir: string): string {
-  const absStart = path.resolve(startDir);
+  const absStart = canonicalizePath(startDir);
   try {
     const out = execFileSync("git", ["rev-parse", "--show-toplevel"], {
       cwd: absStart,
@@ -15,7 +15,7 @@ export function findRepoRoot(startDir: string): string {
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
     if (out) {
-      return path.resolve(out);
+      return canonicalizePath(out);
     }
   } catch {
     // Fallback to the given directory when git is unavailable or not a git repo

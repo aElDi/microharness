@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { canonicalizePath } from "./paths.ts";
 import type { TraceEvent } from "./types.ts";
 
 export interface SessionState {
@@ -18,7 +19,7 @@ export interface SessionState {
 export function getSessionStatePath(repoRoot: string, sessionId: string): string {
   const repoHash = crypto
     .createHash("sha256")
-    .update(path.resolve(repoRoot))
+    .update(canonicalizePath(repoRoot))
     .digest("hex")
     .slice(0, 12);
   const safeSession = sessionId.replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -26,18 +27,19 @@ export function getSessionStatePath(repoRoot: string, sessionId: string): string
 }
 
 export function loadSessionState(repoRoot: string, sessionId: string): SessionState {
-  const statePath = getSessionStatePath(repoRoot, sessionId);
+  const canonicalRoot = canonicalizePath(repoRoot);
+  const statePath = getSessionStatePath(canonicalRoot, sessionId);
   try {
     const raw = JSON.parse(fs.readFileSync(statePath, "utf8")) as Partial<SessionState>;
     return {
-      repoRoot: path.resolve(repoRoot),
+      repoRoot: canonicalRoot,
       sessionId,
       alreadyInjected: Array.isArray(raw.alreadyInjected) ? raw.alreadyInjected : [],
       updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
     };
   } catch {
     return {
-      repoRoot: path.resolve(repoRoot),
+      repoRoot: canonicalRoot,
       sessionId,
       alreadyInjected: [],
       updatedAt: new Date().toISOString(),

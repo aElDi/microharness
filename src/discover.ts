@@ -4,6 +4,7 @@ import { isPathIgnored, loadIgnoreFile, normalizeIgnorePattern } from "./ignore.
 import {
   anchorGlobToManifestDir,
   anchorToManifestDir,
+  canonicalizePath,
   toPosixRelPath,
 } from "./paths.ts";
 import { validateManifest } from "./schema.ts";
@@ -53,7 +54,7 @@ export function discoverEnvironments(
   repoRoot: string,
   options: DiscoverOptions = {},
 ): DiscoveryResult {
-  const absRoot = path.resolve(repoRoot);
+  const absRoot = canonicalizePath(repoRoot);
   const ignoredDirs = options.ignoredDirs ?? DEFAULT_IGNORED_DIRS;
   const rootIgnorePatterns = [
     ...loadIgnoreFile(absRoot),

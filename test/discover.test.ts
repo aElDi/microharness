@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { discoverEnvironments } from "../src/discover.ts";
+import { toRepoRelPath } from "../src/paths.ts";
+import { getSessionStatePath } from "../src/state.ts";
 
 function makeTempRepo(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "mh-discover-"));
@@ -137,5 +139,40 @@ describe("discoverEnvironments", () => {
     assert.equal(result.errors.length, 0);
     assert.equal(result.environments.length, 1);
     assert.equal(result.environments[0]?.name, "bom-root");
+  });
+
+  it("resolves paths and session state consistently across symlinked repo roots", (t) => {
+    const parent = makeTempRepo();
+    tempDirs.push(parent);
+
+    const realRepo = path.join(parent, "real-repo");
+    const linkRepo = path.join(parent, "link-repo");
+    fs.mkdirSync(path.join(realRepo, "services/api"), { recursive: true });
+    try {
+      fs.symlinkSync(realRepo, linkRepo, process.platform === "win32" ? "junction" : "dir");
+    } catch (err) {
+      if (process.platform === "win32" && (err as NodeJS.ErrnoException).code === "EPERM") {
+        t.skip("junction creation not permitted in restricted Windows environment");
+        return;
+      }
+      throw err;
+    }
+
+    // Simulate macOS `/var` -> `/private/var`: real repoRoot vs symlinked baseDir + non-existent target
+    const rel = toRepoRelPath(realRepo, "services/api/migrations/applied/001.sql", linkRepo);
+    assert.equal(rel, "services/api/migrations/applied/001.sql");
+
+    // Absolute target via symlinked root against canonical repoRoot
+    const absViaLink = path.join(linkRepo, "services/api/migrations/applied/001.sql");
+    assert.equal(
+      toRepoRelPath(realRepo, absViaLink),
+      "services/api/migrations/applied/001.sql",
+    );
+
+    // Session state path hashes identically via symlink or canonical path
+    assert.equal(
+      getSessionStatePath(realRepo, "ses_1"),
+      getSessionStatePath(linkRepo, "ses_1"),
+    );
   });
 });

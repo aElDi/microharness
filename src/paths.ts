@@ -1,4 +1,30 @@
+import fs from "node:fs";
 import path from "node:path";
+
+/**
+ * Resolve symlinks on the nearest existing ancestor of `inputPath` while preserving
+ * non-existent trailing path segments. This keeps symlinked roots (such as macOS
+ * `/var` -> `/private/var`) consistent with `process.cwd()` and `git rev-parse`.
+ */
+export function canonicalizePath(inputPath: string): string {
+  const abs = path.resolve(inputPath);
+  const tail: string[] = [];
+  let current = abs;
+
+  while (true) {
+    try {
+      const real = fs.realpathSync.native ? fs.realpathSync.native(current) : fs.realpathSync(current);
+      return tail.length === 0 ? real : path.join(real, ...tail.reverse());
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) {
+        return abs;
+      }
+      tail.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
 
 /**
  * Convert any OS-specific path to a normalized POSIX path without leading "./" or trailing "/".
@@ -18,13 +44,14 @@ export function toPosixRelPath(inputPath: string): string {
  * Throws if the resolved path escapes `repoRoot`.
  */
 export function toRepoRelPath(repoRoot: string, targetPath: string, baseDir = repoRoot): string {
-  const absRoot = path.resolve(repoRoot);
-  const absTarget = path.isAbsolute(targetPath)
+  const absRoot = canonicalizePath(repoRoot);
+  const resolvedTarget = path.isAbsolute(targetPath)
     ? path.resolve(targetPath)
     : path.resolve(baseDir, targetPath);
+  const absTarget = canonicalizePath(resolvedTarget);
 
   const rel = path.relative(absRoot, absTarget);
-  if (rel.startsWith("..") && (rel === ".." || rel.startsWith(`..${path.sep}`))) {
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
     throw new Error(`Path "${targetPath}" escapes repository root "${absRoot}"`);
   }
   return toPosixRelPath(rel);
